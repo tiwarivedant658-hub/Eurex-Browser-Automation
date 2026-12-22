@@ -1,0 +1,14 @@
+# browser-use 1.0.x (tested locally against 1.0.10 / commit 211fd14 on GitHub;
+# 1.0.10 is not listed on PyPI, so >=1.0.9,<2.0.0 installs cleanly from PyPI).
+# For exact 1.0.10 commit pinning, use:
+# browser-use @ git+https://github.com/browser-use/browser-use.git@211fd14
+browser-use>=1.0.9,<2.0.0
+playwright>=1.40.0
+python-dotenv>=1.0.0
+pydantic>=2.0.0
+
+# Optional extras (uncomment if needed):
+# fastapi>=0.115.0
+# uvicorn>=0.30.0
+# pytest>=8.0.0
+# keyring>=25.0.0

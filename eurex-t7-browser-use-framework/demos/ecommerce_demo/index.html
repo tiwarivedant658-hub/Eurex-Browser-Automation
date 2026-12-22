@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DemoStore — E-Commerce Automation Sandbox</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230f1f33'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold' font-size='14'%3EDS%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --header-bg: #0f1f33;
+      --border: #dfe5ec;
+      --border-strong: #c8d2de;
+      --text: #17212b;
+      --muted: #5b6b7d;
+      --accent: #1d4f91;
+      --accent-hover: #163e73;
+      --buy: #156a44;
+      --buy-hover: #115637;
+      --buy-bg: #ecf6f1;
+      --buy-border: #b8dcc9;
+      --sell: #a62b2b;
+      --sell-bg: #fbefef;
+      --sell-border: #e6c2c2;
+    }
+    * { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 16px;
+      padding: 12px 24px;
+      background: var(--header-bg);
+      color: #f8fafc;
+    }
+    .brand-tag {
+      background: rgba(255,255,255,0.12);
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr) 290px;
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      min-height: calc(100vh - 48px);
+    }
+    .panel {
+      min-width: 0;
+      padding: 18px 20px;
+      background: transparent;
+      border: none;
+    }
+    .panel[aria-label="Search and Filters"] {
+      background: var(--surface-alt);
+      border-right: 1px solid var(--border);
+    }
+    .panel[aria-label="Cart and Checkout"] {
+      background: var(--surface-alt);
+      border-left: 1px solid var(--border);
+    }
+    h2, h3 {
+      margin: 0 0 14px 0;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    input, select {
+      width: 100%;
+      min-width: 0;
+      padding: 6px 9px;
+      margin-bottom: 12px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    input:focus, select:focus {
+      outline: 2px solid rgba(29,79,145,0.22);
+      border-color: var(--accent);
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      padding: 7px 12px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.12s ease;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled {
+      background: #e2e8f0;
+      color: #64748b;
+      border-color: #cbd5e1;
+      cursor: not-allowed;
+    }
+    button.buy { background: var(--buy); }
+    button.buy:hover { background: var(--buy-hover); }
+    button.secondary {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-weight: 500;
+      width: 100%;
+    }
+    button.secondary:hover { background: var(--bg); }
+    .products {
+      display: flex;
+      flex-direction: column;
+    }
+    .card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 110px 130px;
+      gap: 8px 16px;
+      align-items: center;
+      padding: 14px 4px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      min-width: 0;
+    }
+    .card:last-child { border-bottom: none; }
+    .card select { margin-bottom: 0; }
+    .card button { white-space: nowrap; }
+    .card-info { min-width: 0; }
+    .card-info strong { display: block; font-size: 14px; color: var(--text); margin-bottom: 2px; }
+    .price { font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 4px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .oos { color: var(--sell); font-weight: 600; }
+    .status-msg { margin-top: 12px; padding: 8px 10px; border-radius: 4px; display: none; font-size: 12px; }
+    .status-msg.ok { display: block; background: var(--buy-bg); border: 1px solid var(--buy-border); color: var(--buy); }
+    .status-msg.err { display: block; background: var(--sell-bg); border: 1px solid var(--sell-border); color: var(--sell); }
+    .summary-row { display: flex; justify-content: space-between; margin: 6px 0; font-variant-numeric: tabular-nums; }
+    .summary-total { font-size: 15px; padding-top: 8px; margin-top: 8px; border-top: 1px solid var(--border-strong); }
+    @media (max-width: 1080px) {
+      .container { grid-template-columns: 200px minmax(0, 1fr); }
+      .panel[aria-label="Cart and Checkout"] {
+        grid-column: 1 / -1;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+    @media (max-width: 760px) {
+      .container { grid-template-columns: minmax(0, 1fr); }
+      .panel[aria-label="Search and Filters"] {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .card { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>DemoStore</strong> <span class="brand-tag">LOCAL SANDBOX</span></div>
+    <div>Cart items: <strong id="cart-count">0</strong></div>
+  </header>
+
+  <div class="container">
+    <aside class="panel" aria-label="Search and Filters">
+      <h2>Search &amp; Filters</h2>
+      <label for="search-input">Search</label>
+      <input id="search-input" type="text" placeholder="Search shoes, brand..." />
+      <label for="filter-brand">Brand</label>
+      <select id="filter-brand">
+        <option value="">All Brands</option>
+        <option value="Nike">Nike</option>
+        <option value="Adidas">Adidas</option>
+        <option value="Puma">Puma</option>
+      </select>
+      <label for="filter-color">Color</label>
+      <select id="filter-color">
+        <option value="">All Colors</option>
+        <option value="Black">Black</option>
+        <option value="White">White</option>
+        <option value="Blue">Blue</option>
+      </select>
+      <label for="filter-size">Size</label>
+      <select id="filter-size">
+        <option value="">All Sizes</option>
+        <option value="8">8</option>
+        <option value="9">9</option>
+        <option value="10">10</option>
+      </select>
+      <label for="filter-max-price">Max Price (INR)</label>
+      <input id="filter-max-price" type="number" min="0" placeholder="e.g. 5000" />
+      <button type="button" id="btn-clear-filters" class="secondary">Clear Filters</button>
+    </aside>
+
+    <main class="panel" aria-label="Product Catalog">
+      <h2>Matching Products</h2>
+      <div id="product-grid" class="products"></div>
+    </main>
+
+    <aside class="panel" aria-label="Cart and Checkout">
+      <h2>Cart &amp; Checkout Summary</h2>
+      <div id="cart-items" class="muted">Your cart is empty.</div>
+      <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+      <div class="summary-row"><span>Subtotal</span><strong id="sum-subtotal">₹0.00</strong></div>
+      <div class="summary-row"><span>Shipping</span><strong id="sum-shipping">₹0.00</strong></div>
+      <div class="summary-row"><span>Tax (5%)</span><strong id="sum-tax">₹0.00</strong></div>
+      <div class="summary-row summary-total"><span>Total Cost</span><strong id="sum-total">₹0.00</strong></div>
+      <p class="muted">Delivery estimate: <span id="delivery-est">3-5 business days</span></p>
+      <label for="delivery-address">Delivery Address</label>
+      <input id="delivery-address" type="text" placeholder="Enter delivery address (optional)" />
+      <button type="button" id="btn-complete-purchase" class="buy" style="width:100%;">Complete Purchase</button>
+      <div id="checkout-status" class="status-msg" role="status"></div>
+    </aside>
+  </div>
+
+  <script>
+    const PRODUCTS = [
+      { sku: "NK-REV7-BLK", title: "Nike Revolution 7 Running Shoes", brand: "Nike", color: "Black", price: 3695, sizes: ["8", "9", "10"], stock: true, rating: 4.5, delivery: "3 business days" },
+      { sku: "NK-DWN-BLK", title: "Nike Downshifter 13 Black Sneakers", brand: "Nike", color: "Black", price: 4295, sizes: ["8", "9"], stock: true, rating: 4.7, delivery: "2-4 business days" },
+      { sku: "NK-PEG-BLK", title: "Nike Air Zoom Pegasus Black", brand: "Nike", color: "Black", price: 8995, sizes: ["9", "10"], stock: true, rating: 4.8, delivery: "2 business days" },
+      { sku: "NK-CRT-WHT", title: "Nike Court Vision White", brand: "Nike", color: "White", price: 4495, sizes: ["8", "9"], stock: true, rating: 4.4, delivery: "4 business days" },
+      { sku: "AD-GAL-BLK", title: "Adidas Galaxy 6 Black Running", brand: "Adidas", color: "Black", price: 3999, sizes: ["9", "10"], stock: true, rating: 4.3, delivery: "3-5 business days" },
+      { sku: "NK-RUN-OOS", title: "Nike Flex Experience Black", brand: "Nike", color: "Black", price: 3495, sizes: ["9"], stock: false, rating: 4.2, delivery: "Out of stock" }
+    ];
+
+    let cart = [];
+    let nextOrder = 7001;
+
+    function renderProducts() {
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      const brand = document.getElementById("filter-brand").value;
+      const color = document.getElementById("filter-color").value;
+      const size = document.getElementById("filter-size").value;
+      const maxP = parseFloat(document.getElementById("filter-max-price").value);
+
+      const grid = document.getElementById("product-grid");
+      grid.innerHTML = "";
+      PRODUCTS.filter(p => {
+        if (q && !(`${p.title} ${p.brand} ${p.color}`.toLowerCase().includes(q))) return false;
+        if (brand && p.brand !== brand) return false;
+        if (color && p.color !== color) return false;
+        if (size && !p.sizes.includes(size)) return false;
+        if (!isNaN(maxP) && maxP > 0 && p.price > maxP) return false;
+        return true;
+      }).forEach(p => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.sku = p.sku;
+        card.innerHTML = `
+          <div class="card-info">
+            <strong>${p.title}</strong>
+            <div class="muted">${p.brand} · ${p.color} · Rating ${p.rating}</div>
+            <div class="price">₹${p.price.toFixed(2)}</div>
+            <div class="muted">Sizes: ${p.sizes.join(", ")} · ${p.stock ? "In Stock (" + p.delivery + ")" : '<span class="oos">Out of Stock</span>'}</div>
+          </div>
+          <select aria-label="Select size for ${p.title}" class="size-sel">${p.sizes.map(s => `<option value="${s}" ${size === s ? "selected" : ""}>Size ${s}</option>`).join("")}</select>
+          <button type="button" ${p.stock ? "" : "disabled"}>Add to Cart</button>
+        `;
+        card.querySelector("button").addEventListener("click", () => {
+          const chosenSize = card.querySelector(".size-sel").value;
+          cart.push({ sku: p.sku, title: p.title, size: chosenSize, price: p.price, qty: 1, delivery: p.delivery });
+          renderCart();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function renderCart() {
+      const container = document.getElementById("cart-items");
+      document.getElementById("cart-count").textContent = cart.length;
+      if (!cart.length) {
+        container.textContent = "Your cart is empty.";
+        document.getElementById("sum-subtotal").textContent = "₹0.00";
+        document.getElementById("sum-shipping").textContent = "₹0.00";
+        document.getElementById("sum-tax").textContent = "₹0.00";
+        document.getElementById("sum-total").textContent = "₹0.00";
+        return;
+      }
+      container.innerHTML = cart.map((c, idx) => `<div style="margin-bottom:6px;">${idx + 1}. ${c.title} (Size ${c.size}) — ₹${c.price.toFixed(2)}</div>`).join("");
+      const subtotal = cart.reduce((acc, c) => acc + c.price * c.qty, 0);
+      const shipping = subtotal >= 3000 ? 0 : 199;
+      const tax = +(subtotal * 0.05).toFixed(2);
+      const total = +(subtotal + shipping + tax).toFixed(2);
+      document.getElementById("sum-subtotal").textContent = `₹${subtotal.toFixed(2)}`;
+      document.getElementById("sum-shipping").textContent = `₹${shipping.toFixed(2)}`;
+      document.getElementById("sum-tax").textContent = `₹${tax.toFixed(2)}`;
+      document.getElementById("sum-total").textContent = `₹${total.toFixed(2)}`;
+      document.getElementById("delivery-est").textContent = cart[0].delivery;
+    }
+
+    document.getElementById("btn-complete-purchase").addEventListener("click", () => {
+      const status = document.getElementById("checkout-status");
+      if (!cart.length) {
+        status.textContent = "Cannot complete purchase: cart is empty.";
+        status.className = "status-msg err";
+        return;
+      }
+      const ref = `ORD-${nextOrder++}`;
+      const totalText = document.getElementById("sum-total").textContent;
+      status.textContent = `Order confirmed: ${ref} (${cart.length} item(s), Total ${totalText}).`;
+      status.className = "status-msg ok";
+      cart = [];
+      renderCart();
+    });
+
+    ["search-input", "filter-max-price"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderProducts);
+    });
+    ["filter-brand", "filter-color", "filter-size"].forEach(id => {
+      document.getElementById(id).addEventListener("change", renderProducts);
+    });
+    document.getElementById("btn-clear-filters").addEventListener("click", () => {
+      document.getElementById("search-input").value = "";
+      document.getElementById("filter-brand").value = "";
+      document.getElementById("filter-color").value = "";
+      document.getElementById("filter-size").value = "";
+      document.getElementById("filter-max-price").value = "";
+      renderProducts();
+    });
+
+    renderProducts();
+    renderCart();
+  </script>
+</body>
+</html>

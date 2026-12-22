@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eurex T7 Trader GUI — Simulation Sandbox</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230f2744'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold' font-size='14'%3ET7%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --header-bg: #0f1f33;
+      --border: #dfe5ec;
+      --border-strong: #c8d2de;
+      --text: #17212b;
+      --muted: #5b6b7d;
+      --accent: #1d4f91;
+      --accent-hover: #163e73;
+      --buy: #156a44;
+      --buy-bg: #ecf6f1;
+      --buy-border: #b8dcc9;
+      --sell: #a62b2b;
+      --sell-bg: #fbefef;
+      --sell-border: #e6c2c2;
+      --selected-bg: #eef4fb;
+      --hover-bg: #f5f8fc;
+      --mono: "Consolas", "SFMono-Regular", "Courier New", monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 16px;
+      padding: 12px 24px;
+      background: var(--header-bg);
+      color: #f8fafc;
+    }
+    .brand {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+    .badge-sim { background: rgba(255, 255, 255, 0.12); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.22); }
+    .badge-state { background: #156a44; color: #f0fdf4; border: 1px solid #1e8254; }
+    .session-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      align-items: center;
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+    .session-bar strong { color: #ffffff; font-weight: 600; }
+    .login-banner {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center;
+      padding: 10px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .login-banner label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .login-banner input, .login-banner select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 5px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      min-width: 0;
+    }
+    .login-banner input { width: 132px; }
+    .container {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .panel {
+      min-width: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+    }
+    .panel[aria-label="Market View"] {
+      border-right: 1px solid var(--border);
+    }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 12px;
+      padding: 11px 20px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .panel-body {
+      padding: 14px 20px 18px;
+      min-width: 0;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .toolbar input[type="text"] {
+      flex: 1 1 180px;
+      min-width: 0;
+    }
+    input, select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 12px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    input:focus, select:focus {
+      outline: 2px solid rgba(29, 79, 145, 0.25);
+      border-color: var(--accent);
+    }
+    input[readonly] {
+      background: var(--surface-alt);
+      color: var(--muted);
+    }
+    button {
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid transparent;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-weight: 500;
+    }
+    button.secondary:hover { background: var(--surface-alt); }
+    button.buy-btn { background: var(--surface); color: var(--buy); border: 1px solid var(--buy-border); }
+    button.buy-btn:hover { background: var(--buy-bg); }
+    button.buy-btn.active { background: var(--buy); color: #fff; border-color: var(--buy); }
+    button.sell-btn { background: var(--surface); color: var(--sell); border: 1px solid var(--sell-border); }
+    button.sell-btn:hover { background: var(--sell-bg); }
+    button.sell-btn.active { background: var(--sell); color: #fff; border-color: var(--sell); }
+    button.danger-sm {
+      background: var(--surface);
+      color: var(--sell);
+      border: 1px solid var(--sell-border);
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    button.danger-sm:hover { background: var(--sell-bg); }
+    button.edit-sm {
+      background: var(--surface);
+      color: var(--accent);
+      border: 1px solid #b9cde6;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    button.edit-sm:hover { background: var(--selected-bg); }
+    .table-wrap {
+      width: 100%;
+      overflow-x: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background: transparent;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--mono);
+    }
+    td.isin-col {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    td.actions-cell {
+      white-space: nowrap;
+    }
+    td.actions-cell button + button {
+      margin-left: 4px;
+    }
+    tr.market-row:hover { background: var(--hover-bg); cursor: pointer; }
+    tr.market-row.selected { background: var(--selected-bg); }
+    .bid-cell { color: var(--buy); font-weight: 600; cursor: pointer; }
+    .bid-cell:hover { text-decoration: underline; }
+    .ask-cell { color: var(--sell); font-weight: 600; cursor: pointer; }
+    .ask-cell:hover { text-decoration: underline; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .field label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .side-toggle {
+      display: flex;
+      gap: 6px;
+    }
+    .side-toggle button {
+      flex: 1;
+      opacity: 1;
+    }
+    .side-toggle button.active {
+      outline: none;
+    }
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .mifid-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .mifid-box.hidden { display: none; }
+    .full-width {
+      grid-column: 1 / -1;
+      border-top: 1px solid var(--border);
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 6px 12px;
+      font-weight: 600;
+    }
+    .tab-btn:hover { background: transparent; color: var(--text); }
+    .tab-btn.active {
+      background: transparent;
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .status-msg {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      display: none;
+    }
+    .status-msg.ok {
+      display: block;
+      background: var(--buy-bg);
+      border: 1px solid var(--buy-border);
+      color: var(--buy);
+    }
+    .status-msg.err {
+      display: block;
+      background: var(--sell-bg);
+      border: 1px solid var(--sell-border);
+      color: var(--sell);
+    }
+    .depth-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .depth-card {
+      background: transparent;
+      border: none;
+      padding: 0;
+      min-width: 0;
+    }
+    .depth-card h4 {
+      margin: 0 0 6px 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .blotter-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    #btn-cancel-all {
+      padding: 6px 11px;
+      font-size: 12px;
+    }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 31, 51, 0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .modal-dialog {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 18px 20px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 12px 32px rgba(15, 31, 51, 0.16);
+    }
+    @media (max-width: 1080px) {
+      .container {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .panel[aria-label="Market View"] {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+    @media (max-width: 720px) {
+      .form-grid, .depth-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>EUREX T7 Trader GUI</span>
+      <span class="badge badge-sim">T7 SIM (LOCAL SANDBOX)</span>
+      <span id="market-phase-badge" class="badge badge-state">CONTINUOUS</span>
+    </div>
+    <div class="session-bar">
+      <span>Participant: <strong id="hdr-member">DEMOBANK01</strong></span>
+      <span>Trader: <strong id="hdr-trader">TRD001</strong></span>
+      <span>Session: <strong id="hdr-session">CONNECTED</strong></span>
+    </div>
+  </header>
+
+  <div class="login-banner">
+    <label for="inp-member">Member ID:</label>
+    <input id="inp-member" type="text" value="DEMOBANK01" />
+    <label for="inp-trader">Trader ID:</label>
+    <input id="inp-trader" type="text" value="TRD001" />
+    <label for="sel-env">Environment:</label>
+    <select id="sel-env">
+      <option value="Simulation">Simulation</option>
+      <option value="Production-ReadOnly">Production (Read-Only Demo)</option>
+    </select>
+    <button id="btn-apply-session" class="secondary">Apply Session</button>
+    <button id="btn-reset-demo" class="secondary" style="margin-left:auto;">Reset Demo State</button>
+  </div>
+
+  <div class="container">
+    <!-- Market View -->
+    <section class="panel" aria-label="Market View">
+      <div class="panel-header">
+        <span>Market View — Central Limit Order Book (CLOB)</span>
+        <span style="color:var(--muted); font-weight:400; font-size:11px;">Click Bid/Ask price to prefill Order Entry</span>
+      </div>
+      <div class="panel-body">
+        <div class="toolbar">
+          <input id="market-search" type="text" placeholder="Filter by Product, Contract, or ISIN..." />
+          <select id="market-type-filter">
+            <option value="ALL">All Types</option>
+            <option value="FUT">Futures (FUT)</option>
+            <option value="OPT">Options (OPT)</option>
+          </select>
+          <button id="btn-refresh-quotes" class="secondary">Refresh Quotes</button>
+        </div>
+
+        <div class="table-wrap">
+          <table id="market-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Contract</th>
+              <th>ISIN</th>
+              <th>State</th>
+              <th class="num">Bid Qty</th>
+              <th class="num">Bid</th>
+              <th class="num">Ask</th>
+              <th class="num">Ask Qty</th>
+              <th class="num">LTP</th>
+            </tr>
+          </thead>
+          <tbody id="market-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="depth-grid" id="depth-panel">
+          <div class="depth-card">
+            <h4>Bid Depth — <span id="depth-contract-bid">FDAX Dec26</span></h4>
+            <table>
+              <thead><tr><th class="num">Level</th><th class="num">Bid Qty</th><th class="num">Bid Price</th></tr></thead>
+              <tbody id="depth-bid-body"></tbody>
+            </table>
+          </div>
+          <div class="depth-card">
+            <h4>Ask Depth — <span id="depth-contract-ask">FDAX Dec26</span></h4>
+            <table>
+              <thead><tr><th class="num">Level</th><th class="num">Ask Price</th><th class="num">Ask Qty</th></tr></thead>
+              <tbody id="depth-ask-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Order Entry -->
+    <section class="panel" aria-label="Order Entry">
+      <div class="panel-header">
+        <span>Order Entry</span>
+        <label style="font-weight:400; font-size:12px; cursor:pointer;">
+          <input id="toggle-extended" type="checkbox" checked /> Extended Layout (MiFID II)
+        </label>
+      </div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="oe-product">Product / Contract</label>
+            <select id="oe-product"></select>
+          </div>
+          <div class="field">
+            <label>B/S (Side)</label>
+            <div class="side-toggle">
+              <button type="button" id="btn-side-buy" class="buy-btn active" data-side="Buy">Buy</button>
+              <button type="button" id="btn-side-sell" class="sell-btn" data-side="Sell">Sell</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="oe-order-type">Order Type</label>
+            <select id="oe-order-type">
+              <option value="Limit">Limit</option>
+              <option value="Market">Market</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="oe-validity">Validity</label>
+            <select id="oe-validity">
+              <option value="GFD">GFD (Good for Day)</option>
+              <option value="GTC">GTC (Good till Cancelled)</option>
+              <option value="IOC">IOC (Immediate or Cancel)</option>
+              <option value="FOK">FOK (Fill or Kill)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="oe-price">Limit / Price</label>
+            <input id="oe-price" type="number" step="0.5" value="21480.0" />
+          </div>
+          <div class="field">
+            <label for="oe-qty">TotQty (Contracts)</label>
+            <input id="oe-qty" type="number" min="1" step="1" value="5" />
+          </div>
+
+          <div class="field">
+            <label for="oe-account">Account</label>
+            <select id="oe-account">
+              <option value="A1">A1 (Agent / Client)</option>
+              <option value="P1">P1 (Proprietary)</option>
+              <option value="M1">M1 (Market Maker)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="oe-currency">Currency</label>
+            <input id="oe-currency" type="text" value="EUR" readonly />
+          </div>
+        </div>
+
+        <div id="mifid-section" class="mifid-box">
+          <div style="font-size:11px; color:var(--muted); margin-bottom:6px; font-weight:600;">
+            MiFID II / MiFIR Regulatory Short Codes
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="oe-client-id">ClientID</label>
+              <input id="oe-client-id" type="text" value="CL-10042" />
+            </div>
+            <div class="field">
+              <label for="oe-inv-dec">Investment Decision ID</label>
+              <input id="oe-inv-dec" type="text" value="INV-TRD01" />
+            </div>
+            <div class="field">
+              <label for="oe-exec-dec">Execution Decision ID</label>
+              <input id="oe-exec-dec" type="text" value="EXE-TRD01" />
+            </div>
+            <div class="field">
+              <label for="oe-cross-id">CrossID (SMP Optional)</label>
+              <input id="oe-cross-id" type="text" placeholder="Optional SMP ID" />
+            </div>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" id="btn-submit-order">Submit Order</button>
+          <button type="button" id="btn-hit-take" class="secondary">Hit / Take Top</button>
+          <button type="button" id="btn-qr" class="secondary">QR (Quote Request)</button>
+          <button type="button" id="btn-clear-form" class="secondary">Clear</button>
+        </div>
+
+        <div id="oe-status" class="status-msg" role="status"></div>
+      </div>
+    </section>
+
+    <!-- Blotter: Open Orders / Trades / Audit -->
+    <section class="panel full-width" aria-label="Order and Trade Blotter">
+      <div class="panel-header">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-tab="orders">Open Orders (<span id="count-orders">0</span>)</button>
+          <button type="button" class="tab-btn" data-tab="trades">Executed Trades (<span id="count-trades">0</span>)</button>
+          <button type="button" class="tab-btn" data-tab="audit">Audit Log (<span id="count-audit">0</span>)</button>
+        </div>
+        <div class="blotter-actions">
+          <button type="button" id="btn-export-csv" class="secondary">Export CSV</button>
+          <button type="button" id="btn-export-trades-csv" class="secondary">Export Trades CSV</button>
+          <button type="button" id="btn-cancel-all" class="danger-sm">Cancel All Open</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div id="tab-orders" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Contract</th>
+                <th>Side</th>
+                <th>Type</th>
+                <th>Validity</th>
+                <th>Account</th>
+                <th class="num">Price</th>
+                <th class="num">TotQty</th>
+                <th>ClientID</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="tab-trades" class="table-wrap" style="display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Trade ID</th>
+                <th>Time</th>
+                <th>Contract</th>
+                <th>Side</th>
+                <th class="num">Exec Price</th>
+                <th class="num">Exec Qty</th>
+                <th>Account</th>
+                <th>Liquidity</th>
+              </tr>
+            </thead>
+            <tbody id="trades-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="tab-audit" class="table-wrap" style="display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Event</th>
+                <th>Detail</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Order Modification Modal -->
+  <div id="modify-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modify-modal-title">
+    <div class="modal-dialog">
+      <h3 id="modify-modal-title" style="margin:0 0 12px 0; font-size:14px;">Modify Order <span id="modify-order-id" style="font-family:var(--mono); color:var(--accent);"></span></h3>
+      <div class="field" style="margin-bottom:10px;">
+        <label for="modify-qty-input">New TotQty (Contracts)</label>
+        <input id="modify-qty-input" type="number" min="1" step="1" />
+      </div>
+      <div class="field" style="margin-bottom:14px;">
+        <label for="modify-price-input">New Limit Price</label>
+        <input id="modify-price-input" type="number" step="0.01" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" id="btn-cancel-modify" class="secondary">Close</button>
+        <button type="button" id="btn-confirm-modify">Confirm Modify</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_MARKETS = [
+      {
+        product: "FDAX",
+        contract: "FDAX Dec26",
+        isin: "DE000C7X9012",
+        type: "FUT",
+        currency: "EUR",
+        state: "Continuous",
+        bidQty: 14,
+        bid: 21480.0,
+        ask: 21482.5,
+        askQty: 9,
+        ltp: 21481.0,
+        tick: 0.5
+      },
+      {
+        product: "FESX",
+        contract: "FESX Dec26",
+        isin: "DE000C7X9020",
+        type: "FUT",
+        currency: "EUR",
+        state: "Continuous",
+        bidQty: 245,
+        bid: 5120.0,
+        ask: 5121.0,
+        askQty: 180,
+        ltp: 5120.0,
+        tick: 1.0
+      },
+      {
+        product: "FGBL",
+        contract: "FGBL Dec26",
+        isin: "DE000C7X9038",
+        type: "FUT",
+        currency: "EUR",
+        state: "Continuous",
+        bidQty: 88,
+        bid: 132.45,
+        ask: 132.47,
+        askQty: 64,
+        ltp: 132.46,
+        tick: 0.01
+      },
+      {
+        product: "FGBM",
+        contract: "FGBM Dec26",
+        isin: "DE000C7X9046",
+        type: "FUT",
+        currency: "EUR",
+        state: "Continuous",
+        bidQty: 120,
+        bid: 118.62,
+        ask: 118.63,
+        askQty: 95,
+        ltp: 118.62,
+        tick: 0.01
+      },
+      {
+        product: "OESX",
+        contract: "OESX Dec26 5100C",
+        isin: "DE000C7X9053",
+        type: "OPT",
+        currency: "EUR",
+        state: "Continuous",
+        bidQty: 40,
+        bid: 148.2,
+        ask: 149.8,
+        askQty: 35,
+        ltp: 149.0,
+        tick: 0.1
+      }
+    ];
+
+    let state = {
+      selectedContract: "FDAX Dec26",
+      side: "Buy",
+      nextOrderNum: 1003,
+      nextTradeNum: 5002,
+      markets: JSON.parse(JSON.stringify(INITIAL_MARKETS)),
+      orders: [
+        {
+          id: "T7-1001",
+          contract: "FESX Dec26",
+          side: "Buy",
+          type: "Limit",
+          validity: "GFD",
+          account: "A1",
+          price: 5118.0,
+          qty: 10,
+          clientId: "CL-10042",
+          status: "Open"
+        },
+        {
+          id: "T7-1002",
+          contract: "FGBL Dec26",
+          side: "Sell",
+          type: "Limit",
+          validity: "GFD",
+          account: "P1",
+          price: 132.55,
+          qty: 25,
+          clientId: "",
+          status: "Open"
+        }
+      ],
+      trades: [
+        {
+          id: "TRD-5001",
+          time: "22:15:08",
+          contract: "FDAX Dec26",
+          side: "Buy",
+          price: 21479.5,
+          qty: 2,
+          account: "P1",
+          liquidity: "Taker"
+        }
+      ],
+      audit: [
+        { time: "22:00:00", event: "SESSION_OPEN", detail: "DEMOBANK01 / TRD001 connected to T7 Simulation" }
+      ]
+    };
+
+    const marketTbody = document.getElementById("market-tbody");
+    const oeProduct = document.getElementById("oe-product");
+    const oeOrderType = document.getElementById("oe-order-type");
+    const oePrice = document.getElementById("oe-price");
+    const oeQty = document.getElementById("oe-qty");
+    const oeAccount = document.getElementById("oe-account");
+    const oeClientId = document.getElementById("oe-client-id");
+    const oeCurrency = document.getElementById("oe-currency");
+    const oeValidity = document.getElementById("oe-validity");
+    const oeStatus = document.getElementById("oe-status");
+
+    function nowStr() {
+      return new Date().toTimeString().slice(0, 8);
+    }
+
+    function addAudit(event, detail) {
+      state.audit.unshift({ time: nowStr(), event, detail });
+    }
+
+    function showStatus(msg, isErr = false) {
+      oeStatus.textContent = msg;
+      oeStatus.className = "status-msg " + (isErr ? "err" : "ok");
+    }
+
+    function populateProductSelect() {
+      oeProduct.innerHTML = "";
+      state.markets.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m.contract;
+        opt.textContent = `${m.contract} (${m.isin})`;
+        oeProduct.appendChild(opt);
+      });
+      oeProduct.value = state.selectedContract;
+    }
+
+    function selectMarket(contract, side = null, price = null) {
+      state.selectedContract = contract;
+      const m = state.markets.find(x => x.contract === contract);
+      if (!m) return;
+      oeProduct.value = contract;
+      oeCurrency.value = m.currency;
+      oePrice.step = m.tick;
+      if (price !== null) {
+        oePrice.value = price;
+      } else {
+        oePrice.value = side === "Sell" ? m.bid : m.ask;
+      }
+      if (side) setSide(side);
+      renderMarkets();
+      renderDepth();
+    }
+
+    function setSide(side) {
+      state.side = side;
+      document.getElementById("btn-side-buy").classList.toggle("active", side === "Buy");
+      document.getElementById("btn-side-sell").classList.toggle("active", side === "Sell");
+    }
+
+    function renderMarkets() {
+      const q = document.getElementById("market-search").value.trim().toLowerCase();
+      const typeFilter = document.getElementById("market-type-filter").value;
+      marketTbody.innerHTML = "";
+      state.markets
+        .filter(m => typeFilter === "ALL" || m.type === typeFilter)
+        .filter(m => !q || m.product.toLowerCase().includes(q) || m.contract.toLowerCase().includes(q) || m.isin.toLowerCase().includes(q))
+        .forEach(m => {
+          const tr = document.createElement("tr");
+          tr.className = "market-row" + (m.contract === state.selectedContract ? " selected" : "");
+          tr.dataset.contract = m.contract;
+          tr.innerHTML = `
+            <td><strong>${m.product}</strong></td>
+            <td>${m.contract}</td>
+            <td class="isin-col">${m.isin}</td>
+            <td>${m.state}</td>
+            <td class="num">${m.bidQty}</td>
+            <td class="num bid-cell" title="Click to prefill Buy @ ${m.bid}">${m.bid}</td>
+            <td class="num ask-cell" title="Click to prefill Buy/Sell @ ${m.ask}">${m.ask}</td>
+            <td class="num">${m.askQty}</td>
+            <td class="num">${m.ltp}</td>
+          `;
+          tr.querySelector(".bid-cell").addEventListener("click", (e) => {
+            e.stopPropagation();
+            selectMarket(m.contract, "Sell", m.bid);
+          });
+          tr.querySelector(".ask-cell").addEventListener("click", (e) => {
+            e.stopPropagation();
+            selectMarket(m.contract, "Buy", m.ask);
+          });
+          tr.addEventListener("click", () => selectMarket(m.contract));
+          marketTbody.appendChild(tr);
+        });
+    }
+
+    function renderDepth() {
+      const m = state.markets.find(x => x.contract === state.selectedContract);
+      if (!m) return;
+      document.getElementById("depth-contract-bid").textContent = m.contract;
+      document.getElementById("depth-contract-ask").textContent = m.contract;
+      const bidBody = document.getElementById("depth-bid-body");
+      const askBody = document.getElementById("depth-ask-body");
+      bidBody.innerHTML = "";
+      askBody.innerHTML = "";
+      for (let lvl = 1; lvl <= 3; lvl++) {
+        const bp = +(m.bid - (lvl - 1) * m.tick).toFixed(2);
+        const bq = m.bidQty + (lvl - 1) * 12;
+        const ap = +(m.ask + (lvl - 1) * m.tick).toFixed(2);
+        const aq = m.askQty + (lvl - 1) * 10;
+        bidBody.innerHTML += `<tr><td class="num">${lvl}</td><td class="num">${bq}</td><td class="num bid-cell">${bp}</td></tr>`;
+        askBody.innerHTML += `<tr><td class="num">${lvl}</td><td class="num ask-cell">${ap}</td><td class="num">${aq}</td></tr>`;
+      }
+    }
+
+    let modifyingOrderId = null;
+
+    function isReadOnlyEnv() {
+      return document.getElementById("sel-env").value === "Production-ReadOnly";
+    }
+
+    function openModifyModal(order) {
+      if (isReadOnlyEnv()) {
+        showStatus("Environment is Production (Read-Only Demo): order modification blocked.", true);
+        return;
+      }
+      modifyingOrderId = order.id;
+      document.getElementById("modify-order-id").textContent = order.id;
+      document.getElementById("modify-qty-input").value = order.qty;
+      const priceInput = document.getElementById("modify-price-input");
+      priceInput.value = order.price ?? "";
+      priceInput.disabled = order.type === "Market";
+      document.getElementById("modify-modal").style.display = "flex";
+    }
+
+    function closeModifyModal() {
+      modifyingOrderId = null;
+      document.getElementById("modify-modal").style.display = "none";
+    }
+
+    function renderBlotter() {
+      const ordersBody = document.getElementById("orders-tbody");
+      const tradesBody = document.getElementById("trades-tbody");
+      const auditBody = document.getElementById("audit-tbody");
+
+      ordersBody.innerHTML = "";
+      state.orders.forEach(o => {
+        const tr = document.createElement("tr");
+        const sideColor = o.side === "Buy" ? "var(--buy)" : "var(--sell)";
+        tr.innerHTML = `
+          <td style="font-family:var(--mono); white-space:nowrap;">${o.id}</td>
+          <td>${o.contract}</td>
+          <td style="color:${sideColor}; font-weight:600;">${o.side}</td>
+          <td>${o.type}</td>
+          <td>${o.validity}</td>
+          <td>${o.account}</td>
+          <td class="num">${o.price ?? "MKT"}</td>
+          <td class="num">${o.qty}</td>
+          <td style="font-family:var(--mono);">${o.clientId || "-"}</td>
+          <td>${o.status}</td>
+          <td class="actions-cell">
+            <button type="button" class="edit-sm" data-edit="${o.id}">Modify</button>
+            <button type="button" class="danger-sm" data-cancel="${o.id}">Cancel</button>
+          </td>
+        `;
+        tr.querySelector(`[data-cancel="${o.id}"]`).addEventListener("click", () => {
+          if (isReadOnlyEnv()) {
+            showStatus("Environment is Production (Read-Only Demo): order cancellation blocked.", true);
+            return;
+          }
+          state.orders = state.orders.filter(x => x.id !== o.id);
+          addAudit("ORDER_CANCEL", `Cancelled ${o.id} (${o.side} ${o.qty} ${o.contract})`);
+          showStatus(`Cancelled order ${o.id}.`);
+          renderBlotter();
+        });
+        tr.querySelector(`[data-edit="${o.id}"]`).addEventListener("click", () => {
+          openModifyModal(o);
+        });
+        ordersBody.appendChild(tr);
+      });
+
+      tradesBody.innerHTML = "";
+      state.trades.forEach(t => {
+        const sideColor = t.side === "Buy" ? "var(--buy)" : "var(--sell)";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="font-family:var(--mono);">${t.id}</td>
+          <td style="font-family:var(--mono);">${t.time}</td>
+          <td>${t.contract}</td>
+          <td style="color:${sideColor}; font-weight:600;">${t.side}</td>
+          <td class="num">${t.price}</td>
+          <td class="num">${t.qty}</td>
+          <td>${t.account}</td>
+          <td>${t.liquidity}</td>
+        `;
+        tradesBody.appendChild(tr);
+      });
+
+      auditBody.innerHTML = "";
+      state.audit.forEach(a => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="font-family:var(--mono);">${a.time}</td>
+          <td><strong>${a.event}</strong></td>
+          <td>${a.detail}</td>
+        `;
+        auditBody.appendChild(tr);
+      });
+
+      document.getElementById("count-orders").textContent = state.orders.length;
+      document.getElementById("count-trades").textContent = state.trades.length;
+      document.getElementById("count-audit").textContent = state.audit.length;
+    }
+
+    function submitOrder(forceMarketCross = false) {
+      if (isReadOnlyEnv()) {
+        showStatus("Environment is Production (Read-Only Demo): order submission blocked.", true);
+        return;
+      }
+      const contract = oeProduct.value;
+      const m = state.markets.find(x => x.contract === contract);
+      const orderType = forceMarketCross ? "Market" : oeOrderType.value;
+      const validity = oeValidity.value;
+      const account = oeAccount.value;
+      const qty = parseInt(oeQty.value, 10);
+      const price = orderType === "Market" ? null : parseFloat(oePrice.value);
+      const clientId = oeClientId.value.trim();
+
+      if (!qty || qty <= 0) {
+        showStatus("Validation error: TotQty must be a positive integer.", true);
+        return;
+      }
+      if (orderType === "Limit" && (!price || price <= 0)) {
+        showStatus("Validation error: Limit price must be > 0 for Limit orders.", true);
+        return;
+      }
+      if (account === "A1" && !clientId) {
+        showStatus("MiFID II error: ClientID is mandatory for Agency account A1.", true);
+        return;
+      }
+
+      const crossesBook =
+        orderType === "Market" ||
+        (state.side === "Buy" && price >= m.ask) ||
+        (state.side === "Sell" && price <= m.bid);
+
+      if (crossesBook) {
+        const execPrice = state.side === "Buy" ? m.ask : m.bid;
+        const tid = `TRD-${state.nextTradeNum++}`;
+        state.trades.unshift({
+          id: tid,
+          time: nowStr(),
+          contract,
+          side: state.side,
+          price: execPrice,
+          qty,
+          account,
+          liquidity: "Taker"
+        });
+        m.ltp = execPrice;
+        addAudit("ORDER_FILLED", `${tid}: ${state.side} ${qty} ${contract} @ ${execPrice} (${account})`);
+        showStatus(`Executed ${tid}: ${state.side} ${qty} ${contract} @ ${execPrice}.`);
+      } else {
+        if (validity === "IOC" || validity === "FOK") {
+          addAudit("ORDER_EXPIRED", `${validity} ${state.side} ${qty} ${contract} @ ${price} did not cross top of book`);
+          showStatus(`${validity} order expired immediately (no matching liquidity at ${price}).`, true);
+          renderBlotter();
+          return;
+        }
+        const oid = `T7-${state.nextOrderNum++}`;
+        state.orders.unshift({
+          id: oid,
+          contract,
+          side: state.side,
+          type: orderType,
+          validity,
+          account,
+          price,
+          qty,
+          clientId: account === "A1" ? clientId : "",
+          status: "Open"
+        });
+        addAudit("ORDER_ADDED", `${oid}: ${state.side} ${qty} ${contract} @ ${price} (${validity}, ${account})`);
+        showStatus(`Order submitted: ${oid} (${state.side} ${qty} ${contract} @ ${price}).`);
+      }
+
+      renderMarkets();
+      renderBlotter();
+    }
+
+    // Event wiring
+    document.getElementById("btn-side-buy").addEventListener("click", () => setSide("Buy"));
+    document.getElementById("btn-side-sell").addEventListener("click", () => setSide("Sell"));
+    document.getElementById("oe-product").addEventListener("change", (e) => selectMarket(e.target.value));
+    document.getElementById("oe-order-type").addEventListener("change", (e) => {
+      oePrice.disabled = e.target.value === "Market";
+    });
+    document.getElementById("toggle-extended").addEventListener("change", (e) => {
+      document.getElementById("mifid-section").classList.toggle("hidden", !e.target.checked);
+    });
+    document.getElementById("market-search").addEventListener("input", renderMarkets);
+    document.getElementById("market-type-filter").addEventListener("change", renderMarkets);
+
+    document.getElementById("btn-refresh-quotes").addEventListener("click", () => {
+      state.markets.forEach(m => {
+        const delta = m.tick;
+        m.bid = +(m.bid + delta).toFixed(2);
+        m.ask = +(m.ask + delta).toFixed(2);
+      });
+      addAudit("MARKET_REFRESH", "Quotes refreshed across CLOB instruments");
+      renderMarkets();
+      renderDepth();
+      showStatus("Market quotes refreshed.");
+    });
+
+    document.getElementById("btn-submit-order").addEventListener("click", () => submitOrder(false));
+    document.getElementById("btn-hit-take").addEventListener("click", () => submitOrder(true));
+    document.getElementById("btn-qr").addEventListener("click", () => {
+      const c = oeProduct.value;
+      addAudit("QUOTE_REQUEST", `Sent QR for ${c}`);
+      showStatus(`Quote Request (QR) sent for ${c}.`);
+      renderBlotter();
+    });
+    document.getElementById("btn-clear-form").addEventListener("click", () => {
+      oeQty.value = 1;
+      document.getElementById("oe-cross-id").value = "";
+      oeStatus.className = "status-msg";
+    });
+
+    document.getElementById("btn-apply-session").addEventListener("click", () => {
+      const mem = document.getElementById("inp-member").value.trim() || "DEMOBANK01";
+      const trd = document.getElementById("inp-trader").value.trim() || "TRD001";
+      document.getElementById("hdr-member").textContent = mem;
+      document.getElementById("hdr-trader").textContent = trd;
+      addAudit("SESSION_UPDATE", `Updated session to ${mem} / ${trd}`);
+      renderBlotter();
+      showStatus(`Session updated: ${mem} / ${trd}.`);
+    });
+
+    document.getElementById("btn-cancel-all").addEventListener("click", () => {
+      if (isReadOnlyEnv()) {
+        showStatus("Environment is Production (Read-Only Demo): mass cancel blocked.", true);
+        return;
+      }
+      const n = state.orders.length;
+      state.orders = [];
+      addAudit("MASS_CANCEL", `Cancelled ${n} open order(s)`);
+      renderBlotter();
+      showStatus(`Cancelled ${n} open order(s).`);
+    });
+
+    document.getElementById("btn-cancel-modify").addEventListener("click", closeModifyModal);
+    document.getElementById("btn-confirm-modify").addEventListener("click", () => {
+      if (!modifyingOrderId) return;
+      const order = state.orders.find(x => x.id === modifyingOrderId);
+      if (!order) {
+        closeModifyModal();
+        showStatus(`Order ${modifyingOrderId} no longer exists.`, true);
+        return;
+      }
+      const newQty = parseInt(document.getElementById("modify-qty-input").value, 10);
+      if (!newQty || newQty <= 0) {
+        showStatus("Validation error: Modified TotQty must be a positive integer.", true);
+        return;
+      }
+      let newPrice = order.price;
+      if (order.type !== "Market") {
+        const parsedPrice = parseFloat(document.getElementById("modify-price-input").value);
+        if (!parsedPrice || parsedPrice <= 0) {
+          showStatus("Validation error: Modified Limit price must be > 0.", true);
+          return;
+        }
+        newPrice = parsedPrice;
+      }
+      order.qty = newQty;
+      order.price = newPrice;
+      addAudit("ORDER_MODIFY", `Modified ${order.id} TotQty -> ${newQty}, Price -> ${newPrice ?? "MKT"}`);
+      showStatus(`Modified ${order.id}: TotQty updated to ${newQty}, Price ${newPrice ?? "MKT"}.`);
+      closeModifyModal();
+      renderBlotter();
+    });
+
+    document.getElementById("btn-export-trades-csv").addEventListener("click", () => {
+      const rows = [["TradeID", "Time", "Contract", "Side", "ExecPrice", "ExecQty", "Account", "Liquidity"]];
+      state.trades.forEach(t => rows.push([t.id, t.time, t.contract, t.side, t.price, t.qty, t.account, t.liquidity]));
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "t7_executed_trades.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      addAudit("EXPORT_TRADES_CSV", `Exported ${state.trades.length} executed trades to t7_executed_trades.csv`);
+      renderBlotter();
+      showStatus("Exported t7_executed_trades.csv.");
+    });
+
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      const rows = [["OrderID", "Contract", "Side", "Type", "Validity", "Account", "Price", "TotQty", "ClientID", "Status"]];
+      state.orders.forEach(o => rows.push([o.id, o.contract, o.side, o.type, o.validity, o.account, o.price, o.qty, o.clientId, o.status]));
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "t7_open_orders.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      addAudit("EXPORT_CSV", `Exported ${state.orders.length} open orders to t7_open_orders.csv`);
+      renderBlotter();
+      showStatus("Exported t7_open_orders.csv.");
+    });
+
+    document.getElementById("btn-reset-demo").addEventListener("click", () => {
+      location.reload();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("tab-orders").style.display = tab === "orders" ? "block" : "none";
+        document.getElementById("tab-trades").style.display = tab === "trades" ? "block" : "none";
+        document.getElementById("tab-audit").style.display = tab === "audit" ? "block" : "none";
+      });
+    });
+
+    populateProductSelect();
+    selectMarket("FDAX Dec26", "Buy", 21480.0);
+    renderBlotter();
+  </script>
+</body>
+</html>
